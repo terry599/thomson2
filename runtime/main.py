@@ -39,7 +39,7 @@ def page(error: str = "") -> str:
     return f"""<!doctype html>
 <html lang="ja">
 <meta charset="utf-8">
-<title>ログイン</title>
+<title>トムソンプロトタイプログイン</title>
 <style>
 body {{font:16px sans-serif;margin:48px;color:#203347}}
 form {{display:grid;gap:12px;max-width:320px}}
@@ -48,7 +48,7 @@ input, button {{font:inherit;padding:8px}}
 button {{background:#245b83;color:white;border:0;border-radius:4px}}
 .msg {{color:#8a3100}}
 </style>
-<h1>ログイン</h1>
+<h1>トムソンプロトタイプログイン</h1>
 {message}
 <form method="post" action="{LOGIN}">
 <label>ID<input name="user_id" autocomplete="username" required></label>
