@@ -77,7 +77,8 @@ Excel は 20MB 以下の xlsx だけを受ける。初回取込は `app.import_e
 
 `runtime/main.py` を新設する。
 
-- `GET /thomson/` はクエリ `view` を受け、`presentation.render` の HTML を返す。`view=column_script` のときは `columns.js` を返す。
+- `GET /thomson/` に `view` が無いときは、メニュー画面を返す。画面本体ではない。
+- `GET /thomson/?view=名前` は、その画面の HTML を `presentation.render` で返す。`view=column_script` のときは `columns.js` を返す。
 - `POST /thomson/` はフォームの `action` を、今の `webui.py` と同じ分岐で実行する。成功も失敗も 303 で `/thomson/?view=` とメッセージに戻す。二重送信防止の token は残す。
 - Excel の POST も `POST /thomson/` で受け、一時ファイルに書き、20MB 以下かつ拡張子 xlsx のときだけ `app.import_excel` または `revision6.ingest` を呼ぶ。
 
@@ -177,3 +178,50 @@ SAP との接続は Excel 取込だけである。内部の工程手配番号は
 メニュー順は、05作業指示、18仕掛品実績、06工程実績、07作業実績とする。S分配は入庫伝票の選択から始めない。品目の未分配在庫を検索し、その品目の工程手配を選んで数量を入れる。在庫の再検証、分配、S工程への反映、上位の追加指示は、同じトランザクションで行う。確定済みの指示は上書きしない。
 
 こまくさの `POST /barcode` は、この設計のバーコードではない。設計側のバーコードは指示書番号の印刷と読取で、様式も機器も未定である。
+
+## 6. ログインとメニュー
+
+第2節の `view` クエリは、製造進捗管理や生産手配などの画面本体に使う。ログイン画面とメニュー画面は、そのクエリ方式ではない。第4節のとおり、現行の `runtime` にはログインが無い。この節がその不足を埋める仕様である。実装するまでは、公開したときに誰でも登録できる、という問題は残る。
+
+### ログイン
+
+ログイン画面のパスは `/thomson/login` だけである。
+
+- `GET /thomson/login` は、ユーザー名とパスワードの入力フォームを表示する。
+- `POST /thomson/login` は、送られたユーザー名とパスワードで認証する。
+- 未ログインで `/thomson/` 配下を開いたときは、`/thomson/login` へ戻す。
+- 認証に成功したら、Cookie のセッションを発行し、`/thomson/` へ戻す。
+- 一致しなければセッションは作らず、ログイン画面に戻す。
+- ログアウトはセッションを消し、再び `/thomson/login` へ戻す。
+- セッションは `/thomson/` 配下の画面と登録に必要である。`POST /barcode` と `/docs` は、このログインの対象外である。
+
+現行プロトタイプにも設計書の試行範囲にも、ユーザー一覧とパスワードの保存先は無い。保存先とパスワードの扱いを決めるまで、ログインは実装しない。
+
+### メニュー
+
+`GET /thomson/` の初期表示はメニューである。利用できる画面へのリンクを一覧にする。リンク先は、各画面の `view` である。
+
+| view | 画面 | リンク |
+| --- | --- | --- |
+| progress | 製造進捗管理 | `/thomson/?view=progress` |
+| product_order | 生産手配 | `/thomson/?view=product_order` |
+| wip_order | 仕掛品手配 | `/thomson/?view=wip_order` |
+| edit | 工程製造指示 | `/thomson/?view=edit` |
+| work_order | 作業指示 | `/thomson/?view=work_order` |
+| wip_result | 仕掛品実績 | `/thomson/?view=wip_result` |
+| process | 工程実績 | `/thomson/?view=process` |
+| work | 作業実績 | `/thomson/?view=work` |
+| H | H品目入庫 | `/thomson/?view=H` |
+| receipt | S品目入庫 | `/thomson/?view=receipt` |
+| allocate | S品目分配 | `/thomson/?view=allocate` |
+| history | 実績履歴 | `/thomson/?view=history` |
+| bom | BOM管理 | `/thomson/?view=bom` |
+| expanded_bom | 展開BOM | `/thomson/?view=expanded_bom` |
+| work_bom | 作業BOM管理 | `/thomson/?view=work_bom` |
+| match | Excel作業実績照合 | `/thomson/?view=match` |
+| import | Excel初回取込 | `/thomson/?view=import` |
+| review_issue | 確認事項 | `/thomson/?view=review_issue` |
+| sap_link | SAP指図照合 | `/thomson/?view=sap_link` |
+| sap_actual | SAP仕掛品・工程実績原票 | `/thomson/?view=sap_actual` |
+
+メニューの並びは第5節のとおり、05作業指示の次を18仕掛品実績にする。未ログインではこの一覧を出さず、ログイン画面へ戻す。
