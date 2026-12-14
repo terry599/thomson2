@@ -1,10 +1,7 @@
 """トムソンのログイン画面。
 
-認証情報はソースに書かない。起動前に環境変数を置く。
-
-- THOMSON_USER
-- THOMSON_PASSWORD
-- THOMSON_SESSION_SECRET
+ID は「トムソン」、パスワードは「0000」。
+セッションの署名だけ環境変数 THOMSON_SESSION_SECRET を使う。
 """
 
 import os
@@ -25,11 +22,16 @@ app.add_middleware(
 )
 
 LOGIN = "/thomson/login"
+USER_ID = "トムソン"
+PASSWORD = "0000"
+
+
+def same(left: str, right: str) -> bool:
+    return secrets.compare_digest(left.encode(), right.encode())
 
 
 def logged_in(request: Request) -> bool:
-    user = os.environ.get("THOMSON_USER", "")
-    return bool(user) and request.session.get("user") == user
+    return request.session.get("user") == USER_ID
 
 
 def page(error: str = "") -> str:
@@ -63,15 +65,8 @@ def login_form():
 
 @app.post(LOGIN, response_class=HTMLResponse)
 def login_submit(request: Request, user_id: str = Form(), password: str = Form()):
-    expected_user = os.environ.get("THOMSON_USER", "")
-    expected_password = os.environ.get("THOMSON_PASSWORD", "")
-    if (
-        expected_user
-        and expected_password
-        and secrets.compare_digest(user_id, expected_user)
-        and secrets.compare_digest(password, expected_password)
-    ):
-        request.session["user"] = expected_user
+    if same(user_id, USER_ID) and same(password, PASSWORD):
+        request.session["user"] = USER_ID
         return RedirectResponse("/thomson/", status_code=303)
     request.session.clear()
     return HTMLResponse(page("IDまたはパスワードが違います"), status_code=401)
