@@ -1,6 +1,6 @@
 """トムソンのログイン画面。
 
-ID は「トムソン」、パスワードは「0000」。
+ID は「thomson」、パスワードは「0000」。
 セッションの署名だけ環境変数 THOMSON_SESSION_SECRET を使う。
 """
 
@@ -22,7 +22,7 @@ app.add_middleware(
 )
 
 LOGIN = "/thomson/login"
-USER_ID = "トムソン"
+USER_ID = "thomson"
 PASSWORD = "0000"
 
 
